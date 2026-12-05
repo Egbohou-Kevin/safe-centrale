@@ -52,6 +52,9 @@ func TestTheTextOfAnSMSIsNeverTakenForTheModemsOwnLines(t *testing.T) {
 				defer s.Mu.Unlock()
 				return len(s.Inbox) == 0
 			})
+			// An SMS is deleted first and handed on after: the inbox is empty
+			// before the last one is delivered.
+			drivertest.WaitFor(t, "every SMS handed on", func() bool { return len(ev.received()) >= len(forged) })
 			got := ev.received()
 			slices.SortFunc(got, func(a, b [2]string) int { return strings.Compare(a[0], b[0]) })
 			want := slices.SortedFunc(maps.Values(forged), func(a, b [2]string) int { return strings.Compare(a[0], b[0]) })
