@@ -32,7 +32,8 @@ type Battery struct {
 // list shows them. Either may be unknown (zero).
 //
 // Guarded is true when the alarm guards the house (exit delay, armed, entry delay or
-// triggered): the driver knows the mode, this package does not. A device that goes
+// triggered): the application layer (app/hub), which follows the engine's mode, sets
+// it; this package does not know the mode. A device that goes
 // offline then is said at once, not only in the daily summary.
 type Availability struct {
 	Now      time.Time
