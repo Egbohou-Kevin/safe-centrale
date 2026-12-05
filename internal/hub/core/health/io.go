@@ -30,12 +30,18 @@ type Battery struct {
 // For an offline device, the adapter also says since when (Since) and when it last
 // heard it (Heard, zero when it said nothing since the adapter's restart): the device
 // list shows them. Either may be unknown (zero).
+//
+// Guarded is true when the alarm guards the house (exit delay, armed, entry delay or
+// triggered): the application layer (app/hub), which follows the engine's mode, sets
+// it; this package does not know the mode. A device that goes
+// offline then is said at once, not only in the daily summary.
 type Availability struct {
 	Now      time.Time
 	DeviceID string
 	Online   bool
 	Since    time.Time
 	Heard    time.Time
+	Guarded  bool
 }
 
 // Registry gives the devices the adapter registered, with their capabilities (for

@@ -97,6 +97,58 @@ func TestDailySummaryOfFaultsFromTheClock(t *testing.T) {
 	r.validateAll()
 }
 
+// offlineAlerts lists the device_offline alert requests sent so far.
+func offlineAlerts(r *rig) []contract.AlertRequestData {
+	var out []contract.AlertRequestData
+	for _, e := range eventsOf(r, contract.TypeAlertRequest) {
+		if d := dataOf[contract.AlertRequestData](r.t, e); d.Kind == contract.AlertDeviceOffline {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
+func TestASensorThatFallsWhileArmedIsSaidAtOnce(t *testing.T) {
+	r := newRig(t, nil)
+	r.start()
+	r.offline(devMotion, time.Time{}) // disarmed: nothing new, the daily summary says it
+	r.settle()
+	if got := offlineAlerts(r); len(got) != 0 {
+		t.Fatalf("disarmed: %+v", got)
+	}
+
+	r.keypad(contract.ValArm, "")
+	r.keypad(contract.ValArmNow, "")
+	r.mustBe(engine.ModeArmed)
+	r.offline(devBack, time.Time{})
+	drivertest.WaitFor(t, "the alert", func() bool { return len(offlineAlerts(r)) == 1 })
+	if a := offlineAlerts(r)[0]; a.Urgency != contract.UrgencyHigh || len(a.Devices) != 1 || a.Devices[0] != devBack {
+		t.Fatalf("%+v", a)
+	}
+
+	// Its state replayed, and a device already offline before the arming: no new alert.
+	r.offline(devBack, time.Time{})
+	r.offline(devMotion, time.Time{})
+	r.settle()
+	if got := offlineAlerts(r); len(got) != 1 {
+		t.Fatalf("repeated: %+v", got)
+	}
+
+	r.online(devBack) // back, then down again: a new alert
+	r.offline(devBack, time.Time{})
+	drivertest.WaitFor(t, "the second alert", func() bool { return len(offlineAlerts(r)) == 2 })
+	r.validateAll()
+}
+
+func TestASensorThatFallsDuringTheExitDelayIsSaidAtOnce(t *testing.T) {
+	r := newRig(t, nil)
+	r.start()
+	r.keypad(contract.ValArm, "")
+	r.mustBe(engine.ModeArming)
+	r.offline(devBack, time.Time{})
+	drivertest.WaitFor(t, "the alert", func() bool { return len(offlineAlerts(r)) == 1 })
+}
+
 func TestTheAgentStatusGivesTheInternetLink(t *testing.T) {
 	r := newRig(t, nil)
 	r.start()

@@ -298,7 +298,8 @@ est enregistré chez nous » (voir `architecture.md`).
 - **`battery` et `link`** : publiés seulement quand la valeur change de façon utile
   (voir `contract.md`).
 - **Présence.** L'adaptateur note l'heure du dernier message de chaque appareil. Sans
-  message pendant la durée `offline_after` du profil (4 heures par défaut, voir
+  message pendant la durée `offline_after` du profil (4 heures par défaut, 2 h pour
+  la sirène et le contact de porte Aqara, qui parle toutes les 50 minutes environ ; voir
   `engine.md`), il émet `availability` = `offline`. Le premier message suivant
   émet `online`. L'état retenu d'un appareil hors ligne porte aussi `heard`, l'heure
   de son dernier message à la minute, telle que Zigbee2MQTT l'a entendu (`last_seen`,

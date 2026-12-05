@@ -33,6 +33,11 @@ func TestTheExampleFileAndProfilesAreValidAndRepeatTheDefaults(t *testing.T) {
 		if rest := p.Capabilities["motion"].Rest; p.Name == "aqara.motion.rtcgq11lm" && rest != "clear" {
 			t.Errorf("the motion sensor rests at %q", rest)
 		}
+		// The door contact speaks about every 50 minutes (measured 5 December 2026):
+		// two missed signs of life make it offline, not four hours.
+		if p.Name == "aqara.contact.mccgq11lm" && p.OfflineAfter != 2*time.Hour {
+			t.Errorf("the door contact goes offline after %v", p.OfflineAfter)
+		}
 	}
 	for _, want := range []string{"aqara.contact.mccgq11lm", "aqara.motion.rtcgq11lm", "heiman.smoke.hs1sa", "heiman.siren.hs2wd", "develco.keypad.kepzb110"} {
 		if !names[want] {

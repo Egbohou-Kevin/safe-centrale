@@ -6,5 +6,6 @@
     "contact": { "from": "contact", "map": { "true": "closed", "false": "open" } },
     "battery": { "from": "battery" },
     "link":    { "from": "linkquality", "max": 255, "step": 20 }
-  }
+  },
+  "offline_after": "2h"
 }
