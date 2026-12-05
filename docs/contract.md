@@ -375,9 +375,11 @@ cause). Chaque contournement lève une alerte `arming_bypassed` qui liste les ap
 - L'agent lit `alarm/cmd` en QoS 0 sur le broker du cloud : un ordre donné pendant son
   absence n'est pas gardé pour lui et ne s'exécute pas à son retour ; il reste sans
   réponse, `expired` pour le cloud (voir « Qualité de service sur le broker du cloud »).
-- Un armement accepté alors que des appareils sont muets ou ont une pile faible répond
+- Un armement accepté alors que des appareils sont hors ligne ou ont une pile faible répond
   `done` avec `detail.offline` et `detail.low_battery` (listes d'appareils) : le clavier
-  peut avertir. Ces défauts ne bloquent jamais l'armement.
+  peut avertir. Ces défauts ne bloquent jamais l'armement. `detail.silent` liste de même
+  les capteurs de zone jamais entendus en direct depuis le démarrage de la centrale (un
+  état retenu rejoué ne compte pas ; un appareil déjà dans `offline` n'y est pas).
 - Le code installateur suivi de « désarmer » au clavier répond `done` avec
   `detail.install` à `open` quand il ouvre le mode installation (voir
   `security-install.md`).
@@ -386,7 +388,7 @@ cause). Chaque contournement lève une alerte `arming_bypassed` qui liste les ap
 
 | Type | Quand | Contenu |
 |---|---|---|
-| `alarm.arming` | Le délai de sortie démarre | `origin`, `user`, `ends_at`, `forced`, `bypassed` (appareils contournés) ; `offline`, `low_battery` si des appareils sont muets ou ont une pile faible (avertissement) |
+| `alarm.arming` | Le délai de sortie démarre | `origin`, `user`, `ends_at`, `forced`, `bypassed` (appareils contournés) ; `offline`, `low_battery` si des appareils sont hors ligne ou ont une pile faible, `silent` si des capteurs de zone n'ont rien dit depuis le démarrage de la centrale (avertissement) |
 | `alarm.armed` | Le délai est terminé, ou `arm_now` | `origin`, `user` ; `mode` optionnel, absent en v1 |
 | `alarm.disarmed` | Le système est désarmé | `origin`, `user`, `incidents` (les incidents que ce désarmement termine, liste vide s'il n'en termine aucun) |
 | `alarm.entry_delay` | Un détecteur d'entrée s'est ouvert | `ends_at`, `device_id`, `device_name` |

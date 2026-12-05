@@ -69,15 +69,19 @@ func (h *Hub) dispatchEngine(_ context.Context, now time.Time, actions []engine.
 // lists them, and so does the reply to the arming order, for the keypad to warn.
 // Arming is never refused for them (docs/engine.md). One input gives at most one
 // reply, so a reply next to the arming event answers the order that started it.
+// Silent lists the zone devices not heard live since the hub started, apart from
+// those already offline: the adapter only says a device is offline hours after its
+// own start, and a sensor that never came back must not go unnoticed meanwhile.
 func (h *Hub) warnOfFaults(out *engwire.Out) {
 	st := h.faults.Load()
-	if len(st.Offline) == 0 && len(st.LowBattery) == 0 {
+	silent := h.live.silent(h.cfg.Engine.Zones, st.Offline)
+	if len(st.Offline) == 0 && len(st.LowBattery) == 0 && len(silent) == 0 {
 		return
 	}
 	arming := false
 	for i, ev := range out.Events {
 		if d, ok := ev.Data.(contract.ArmingData); ok {
-			d.Offline, d.LowBattery = st.Offline, st.LowBattery
+			d.Offline, d.LowBattery, d.Silent = st.Offline, st.LowBattery, silent
 			out.Events[i].Data = d
 			arming = true
 		}
@@ -98,6 +102,9 @@ func (h *Hub) warnOfFaults(out *engwire.Out) {
 		}
 		if len(st.LowBattery) > 0 {
 			detail["low_battery"] = st.LowBattery
+		}
+		if len(silent) > 0 {
+			detail["silent"] = silent
 		}
 		out.Acks[i].Detail = detail
 	}

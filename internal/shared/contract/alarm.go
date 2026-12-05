@@ -88,6 +88,7 @@ type ArmingData struct {
 	// Faults known when the arming started: arming goes on, but someone should look.
 	Offline    []string `json:"offline,omitempty"`     // devices that stopped answering
 	LowBattery []string `json:"low_battery,omitempty"` // devices with a weak battery
+	Silent     []string `json:"silent,omitempty"`      // zone devices not heard since the hub started, offline apart
 }
 
 // ArmedData: alarm.armed.

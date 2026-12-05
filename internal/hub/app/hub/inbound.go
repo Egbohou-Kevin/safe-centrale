@@ -139,6 +139,9 @@ func (h *Hub) deviceState(d contract.DeviceEventData) {
 }
 
 func (h *Hub) deviceEvent(env contract.Envelope, d contract.DeviceEventData) {
+	if d.Capability != contract.CapAvailability { // the adapter's word, not the device's
+		h.live.hear(d.DeviceID)
+	}
 	if d.Capability == contract.CapKeypad {
 		h.keypad(env, d)
 		return

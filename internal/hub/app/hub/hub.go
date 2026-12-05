@@ -78,8 +78,11 @@ type Hub struct {
 	powerIgnored atomic.Bool
 	gsm          atomic.Pointer[contract.GSMHealth] // the GSM gateway's lines, once it spoke
 	// faults is the monitor's latest summary, for the engine's loop: an arming that
-	// starts names the silent devices and the weak batteries.
+	// starts names the offline devices and the weak batteries.
 	faults atomic.Pointer[health.Status]
+	// live is the devices heard live since the hub started, for the same arming: not
+	// saved, and fed by events only, never by the retained states replayed at start.
+	live heardLive
 
 	// The code checks, a lane per origin (Hub.command).
 	keypadChecks, appChecks *lane

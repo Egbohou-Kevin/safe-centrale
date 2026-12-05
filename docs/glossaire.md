@@ -22,7 +22,8 @@ relie les deux : c'est le langage commun du projet.
 | report | `Postponed`, `CmdPostpone` | Repousser l'armement automatique de 30 minutes |
 | heure limite | `AutoArmLimit` | Au-delà, on ne peut plus repousser |
 | supervision | `health` (`Monitor`) | Surveille la centrale et les appareils, hors alarme |
-| résumé quotidien | `SummaryAt` | Une alerte par jour qui liste appareils muets et piles faibles |
+| capteur muet depuis le démarrage | `silent` (`alarm.arming`) | Capteur de zone sans aucun message en direct depuis le démarrage de la centrale (un état retenu rejoué ne compte pas), hors `offline` : l'armement le dit sans le refuser |
+| résumé quotidien | `SummaryAt` | Une alerte par jour qui liste appareils hors ligne et piles faibles |
 | liste des appareils, fiche Capteurs | `Devices`, `system.devices` | La santé de chaque appareil (en ligne, pile), sans porte ni mouvement, sans heure pour un appareil qui répond |
 | dernière nouvelle | `heard` | L'heure du dernier message d'un appareil hors ligne, entendu par Zigbee2MQTT, à la minute |
 | seuil de batterie | `HubBatteryWarn`, `HubBatteryCritical` | 40 % puis 10 % |
