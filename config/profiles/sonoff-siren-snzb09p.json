@@ -1,0 +1,14 @@
+{
+  "name": "sonoff.siren.snzb09p",
+  "models": ["SNZB-09P"],
+  "note": "Sonoff siren, mains powered (USB-C). Read from the Zigbee2MQTT 2.14.2 definition on the hub (5 December 2026), to check on the real device. siren_on starts and stops it with its stored settings; alarm_duration (1 to 900 s) is written in the same message, before siren_on (Zigbee2MQTT takes the keys in order, sorted here). Zigbee2MQTT publishes siren_on itself once the command is sent without error, and firmware 1.1.9 and later also report it: the confirm proves the order reached the radio, not the sound. tamper and battery are left out until seen on the device.",
+  "capabilities": {
+    "siren": { "from": "siren_on", "map": { "ON": "on", "OFF": "off" } },
+    "link":  { "from": "linkquality", "max": 255, "step": 20 }
+  },
+  "commands": {
+    "siren.on":  { "payload": { "alarm_duration": "{duration_s}", "siren_on": "ON" }, "confirm": { "capability": "siren", "value": "on" } },
+    "siren.off": { "payload": { "siren_on": "OFF" }, "confirm": { "capability": "siren", "value": "off" } }
+  },
+  "offline_after": "2h"
+}

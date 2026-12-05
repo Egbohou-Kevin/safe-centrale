@@ -56,7 +56,7 @@ func TestUsageVersionAndCheck(t *testing.T) {
 		}
 	}
 	code, out, _ := cli("check", "-config", writeConfig(t, "mqtt://127.0.0.1:1", t.TempDir()))
-	if code != 0 || !strings.Contains(out, "5 profile(s)") || !strings.Contains(out, "heiman.siren.hs2wd") {
+	if code != 0 || !strings.Contains(out, "6 profile(s)") || !strings.Contains(out, "heiman.siren.hs2wd") {
 		t.Fatalf("%d %q", code, out)
 	}
 	if code, _, errb := cli("check", "-config", filepath.Join(t.TempDir(), "none.json")); code != 1 || !strings.Contains(errb, "configuration error") {

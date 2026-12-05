@@ -360,9 +360,13 @@ temps, un feu levé dit dans son texte que la sirène ne répond pas (voir
 `escalation.md`, « Un feu dit la sirène muette »). Un `done` ne fait rien d'autre : ni
 nouvel événement, ni message aux contacts. Il ne dit que ce que le profil sait : avec
 `confirm`, la sirène a rapporté l'état demandé ; sans, l'ordre est seulement parti
-(voir plus haut). La Heiman HS2WD, seule sirène livrée, n'a pas de `confirm` : pour
-elle, `done` ne prouve pas qu'elle sonne, et une sirène signalée muette parce que
-l'adaptateur était bloqué (`expired`) revient au premier ordre envoyé après sa reprise.
+(voir plus haut). La Heiman HS2WD n'a pas de `confirm` : pour elle, `done` ne prouve
+pas qu'elle sonne, et une sirène signalée muette parce que l'adaptateur était bloqué
+(`expired`) revient au premier ordre envoyé après sa reprise. La Sonoff SNZB-09P
+(profil du 5 décembre 2026, à vérifier sur l'appareil) attend `siren_on` : Zigbee2MQTT
+le publie dès que l'ordre est parti sans erreur radio (les micrologiciels 1.1.9 et
+suivants le rapportent aussi) : son `done` prouve l'envoi réussi, pas encore le son. Sa durée (`alarm_duration`) va de 1 à
+900 s : un `alarm.siren_cycle` plus long serait refusé par Zigbee2MQTT.
 
 ## État de la liaison
 

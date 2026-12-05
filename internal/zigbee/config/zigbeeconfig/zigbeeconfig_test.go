@@ -23,7 +23,7 @@ func TestTheExampleFileAndProfilesAreValidAndRepeatTheDefaults(t *testing.T) {
 		z.PairMax != def.Zigbee.PairMax || z.Step != def.Zigbee.Step || r.App.StatusEvery != def.StatusEvery || r.App.Base != def.Base {
 		t.Fatalf("the example differs from the defaults: %+v", r.App)
 	}
-	if len(z.Profiles) != 5 || r.StateDir == "" || r.ClientID != "safehome-zigbee-tg-lom-0001" {
+	if len(z.Profiles) != 6 || r.StateDir == "" || r.ClientID != "safehome-zigbee-tg-lom-0001" {
 		t.Fatalf("%+v", r)
 	}
 	names := map[string]bool{}
@@ -38,8 +38,20 @@ func TestTheExampleFileAndProfilesAreValidAndRepeatTheDefaults(t *testing.T) {
 		if p.Name == "aqara.contact.mccgq11lm" && p.OfflineAfter != 2*time.Hour {
 			t.Errorf("the door contact goes offline after %v", p.OfflineAfter)
 		}
+		// The Sonoff siren sounds for the cycle the hub asks, and a command is done only
+		// once Zigbee2MQTT says the siren took it.
+		if p.Name == "sonoff.siren.snzb09p" {
+			on, off := p.Commands["siren.on"], p.Commands["siren.off"]
+			if on.Payload["alarm_duration"] != "{duration_s}" || on.Payload["siren_on"] != "ON" || off.Payload["siren_on"] != "OFF" {
+				t.Errorf("the Sonoff siren sends %v and %v", on.Payload, off.Payload)
+			}
+			if on.Confirm == nil || *on.Confirm != (zigbee.Expect{Capability: "siren", Value: "on"}) ||
+				off.Confirm == nil || *off.Confirm != (zigbee.Expect{Capability: "siren", Value: "off"}) {
+				t.Errorf("the Sonoff siren confirms %v and %v", on.Confirm, off.Confirm)
+			}
+		}
 	}
-	for _, want := range []string{"aqara.contact.mccgq11lm", "aqara.motion.rtcgq11lm", "heiman.smoke.hs1sa", "heiman.siren.hs2wd", "develco.keypad.kepzb110"} {
+	for _, want := range []string{"aqara.contact.mccgq11lm", "aqara.motion.rtcgq11lm", "heiman.smoke.hs1sa", "heiman.siren.hs2wd", "sonoff.siren.snzb09p", "develco.keypad.kepzb110"} {
 		if !names[want] {
 			t.Errorf("profile %s missing", want)
 		}
