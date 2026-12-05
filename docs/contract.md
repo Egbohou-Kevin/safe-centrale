@@ -1017,7 +1017,7 @@ chaque appareil du registre, pour la fiche Capteurs de l'application.
   jamais. Un appareil dont aucune capacité ne décide (aucun profil aujourd'hui) n'est
   pas dans la liste : ce n'est ni un capteur, ni un clavier, ni une sirène.
 - `online` : faux dès que l'adaptateur compte l'appareil hors ligne (un silence de
-  `offline_after`, 4 h par défaut et 2 h pour la sirène, ou un appareil sorti du
+  `offline_after`, 4 h par défaut, 2 h pour la sirène et le contact de porte, ou un appareil sorti du
   réseau). Seulement quand il est faux : `since`, quand il est devenu injoignable, et
   `heard`, sa dernière nouvelle, absente s'il n'a rien dit depuis le redémarrage de
   l'adaptateur. Les deux viennent de l'état `availability` retenu (voir

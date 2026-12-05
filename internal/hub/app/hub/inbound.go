@@ -196,9 +196,21 @@ func (h *Hub) feedHealth(d contract.DeviceEventData) {
 	}
 	err := h.monitor.loop.Submit(h.life, func(now time.Time) health.Input {
 		in, _ := healthwire.Input(d, now)
+		if a, ok := in.(health.Availability); ok {
+			a.Guarded = h.guarded()
+			return a
+		}
 		return in
 	})
 	h.submitFailed(err)
+}
+
+// guarded tells whether the alarm guards the house: every mode but disarmed. The
+// exit delay counts: it ends armed without a second look at the devices, so a sensor
+// that falls during it would otherwise be said by nothing but the daily summary.
+func (h *Hub) guarded() bool {
+	mode, _ := h.mode.Load().(string)
+	return mode != "" && mode != string(engine.ModeDisarmed)
 }
 
 // isPowerReading tells whether a device message is the hub's mains or battery, which

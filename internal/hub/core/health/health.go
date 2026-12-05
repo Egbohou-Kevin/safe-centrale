@@ -214,7 +214,7 @@ func (m *Monitor) Handle(in Input) []Action {
 	case Battery:
 		out = append(out, m.battery(v)...)
 	case Availability:
-		m.availability(v)
+		out = append(out, m.availability(v)...)
 	case Registry:
 		m.registry(v)
 	case Forget:
@@ -292,48 +292,6 @@ func (m *Monitor) tick(now time.Time) []Action {
 		})
 	}
 	return out
-}
-
-// --- sensors ---------------------------------------------------------------
-
-// availability records whether a device answers, and for one that does not, the
-// times the adapter gives: the latest word says it all.
-func (m *Monitor) availability(a Availability) {
-	id := a.DeviceID
-	if id == m.cfg.HubDeviceID {
-		return // the hub reports its own faults another way
-	}
-	if a.Online {
-		delete(m.s.Offline, id)
-		delete(m.s.Absences, id)
-		return
-	}
-	m.s.Offline[id] = true
-	if a.Since.IsZero() && a.Heard.IsZero() {
-		delete(m.s.Absences, id)
-		return
-	}
-	m.s.Absences[id] = Absence{Since: a.Since, Heard: a.Heard}
-}
-
-func (m *Monitor) battery(b Battery) []Action {
-	if b.Percent < 0 || b.Percent > 100 {
-		return nil // not a reading
-	}
-	if b.DeviceID == m.cfg.HubDeviceID {
-		if m.cfg.WithoutPower {
-			return nil // no module: a reading from one run against the configuration says nothing
-		}
-		return m.hubBattery(b.Percent)
-	}
-	switch {
-	case b.Percent <= m.cfg.DeviceBatteryLow:
-		m.s.LowBattery[b.DeviceID] = true
-	case b.Percent > m.cfg.DeviceBatteryRearm:
-		delete(m.s.LowBattery, b.DeviceID)
-	}
-	m.s.Batteries[b.DeviceID] = roundTen(b.Percent)
-	return nil
 }
 
 // --- hub: mains and battery -------------------------------------------------

@@ -310,6 +310,33 @@ func TestOfflineAndBackOnline(t *testing.T) {
 	}
 }
 
+func (h *harness) guarded(dev string, up bool) []Action {
+	return h.m.Handle(Availability{Now: h.now, DeviceID: dev, Online: up, Guarded: true})
+}
+
+func TestADeviceThatFallsWhileGuardedIsSaidAtOnceOncePerFall(t *testing.T) {
+	h := newHarness(t)
+	none(t, h.online("dev_door", false))  // disarmed: the daily summary alone, as before
+	none(t, h.guarded("dev_door", false)) // already offline before the guard: no fall
+
+	a := one(t, h.guarded("dev_back", false))
+	if a.Kind != AlertDeviceOffline || a.Urgency != UrgencyHigh || !slices.Equal(a.Devices, []string{"dev_back"}) || a.Incident == "" {
+		t.Fatalf("%+v", a)
+	}
+	none(t, h.guarded("dev_back", false)) // the same word replayed is no new fall
+
+	saved := h.m.Snapshot() // a restart: Offline is saved, the device is still down
+	h.m.Restore(saved)
+	none(t, h.guarded("dev_back", false))
+
+	none(t, h.guarded("dev_back", true)) // back, then down again: a new fall
+	b := one(t, h.guarded("dev_back", false))
+	if b.Incident == a.Incident || !slices.Equal(b.Devices, []string{"dev_back"}) {
+		t.Fatalf("%+v after %+v", b, a)
+	}
+	none(t, h.guarded(hub, false)) // the hub reports its own faults another way
+}
+
 func TestForgetClearsADeviceThatLeftTheRegistry(t *testing.T) {
 	h := newHarness(t)
 	h.online("dev_door", false)
