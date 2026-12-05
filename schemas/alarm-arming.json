@@ -45,6 +45,14 @@
         "minLength": 1
       },
       "description": "Appareils à pile faible au moment de l'armement (avertissement)"
+    },
+    "silent": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Capteurs de zone jamais entendus en direct depuis le démarrage de la centrale, hors ceux de offline (avertissement)"
     }
   },
   "required": [
