@@ -3,6 +3,7 @@ package contract
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -255,39 +256,86 @@ func TestSchemaCapabilityValuesMatchGo(t *testing.T) {
 		t.Fatal(err)
 	}
 	var s struct {
-		AllOf []struct {
-			If struct {
-				Properties map[string]struct {
-					Const string `json:"const"`
-				} `json:"properties"`
-			} `json:"if"`
-			Then struct {
-				Properties struct {
-					Value struct {
-						Enum []string `json:"enum"`
-					} `json:"value"`
-				} `json:"properties"`
-			} `json:"then"`
-		} `json:"allOf"`
+		AllOf []capabilityBlock `json:"allOf"`
 	}
 	if err := json.Unmarshal(b, &s); err != nil {
 		t.Fatal(err)
 	}
+	for _, e := range capabilityValueMismatches(s.AllOf, allowedValues, numericCapabilities) {
+		t.Error(e)
+	}
+}
+
+// capabilityBlock is one if/then block of device-event.json, reduced to what is compared.
+type capabilityBlock struct {
+	If struct {
+		Properties map[string]struct {
+			Const string `json:"const"`
+		} `json:"properties"`
+	} `json:"if"`
+	Then struct {
+		Properties struct {
+			Value struct {
+				Enum    []string `json:"enum"`
+				Minimum *int     `json:"minimum"`
+				Maximum *int     `json:"maximum"`
+			} `json:"value"`
+		} `json:"properties"`
+	} `json:"then"`
+}
+
+// capabilityValueMismatches compares each block of the schema with the code: the words of
+// an enumerated capability, the bounds (0 to its top) of a numeric one, and their count.
+func capabilityValueMismatches(blocks []capabilityBlock, words map[string][]string, numeric map[string]int) []string {
+	var errs []string
 	seen := 0
-	for _, c := range s.AllOf {
+	for _, c := range blocks {
 		capability := c.If.Properties["capability"].Const
-		if _, numeric := numericCapabilities[capability]; numeric {
+		v := c.Then.Properties.Value
+		if top, ok := numeric[capability]; ok {
+			seen++
+			if v.Minimum == nil || *v.Minimum != 0 || v.Maximum == nil || *v.Maximum != top {
+				errs = append(errs, fmt.Sprintf("%s: schema bounds %v to %v, Go 0 to %d", capability, ptrText(v.Minimum), ptrText(v.Maximum), top))
+			}
 			continue
 		}
 		seen++
-		got := sorted(c.Then.Properties.Value.Enum)
-		want := sorted(allowedValues[capability])
+		got := sorted(v.Enum)
+		want := sorted(words[capability])
 		if !slices.Equal(got, want) {
-			t.Errorf("%s: schema %v, Go %v", capability, got, want)
+			errs = append(errs, fmt.Sprintf("%s: schema %v, Go %v", capability, got, want))
 		}
 	}
-	if seen != len(allowedValues) {
-		t.Errorf("the schema describes %d enumerated capabilities, the code %d", seen, len(allowedValues))
+	if want := len(words) + len(numeric); seen != want {
+		errs = append(errs, fmt.Sprintf("the schema describes %d capabilities, the code %d", seen, want))
+	}
+	return errs
+}
+
+func ptrText(p *int) string {
+	if p == nil {
+		return "none"
+	}
+	return fmt.Sprint(*p)
+}
+
+// The comparison sees a numeric bound that drifts: a voltage top of 9999 in the code
+// against 10000 in the schema is reported.
+func TestSchemaCapabilityValuesSeeADriftedBound(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join(schemasDir, "device-event.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var s struct {
+		AllOf []capabilityBlock `json:"allOf"`
+	}
+	if err := json.Unmarshal(b, &s); err != nil {
+		t.Fatal(err)
+	}
+	drifted := maps.Clone(numericCapabilities)
+	drifted[CapVoltage] = 9999
+	if errs := capabilityValueMismatches(s.AllOf, allowedValues, drifted); len(errs) == 0 {
+		t.Error("a voltage top of 9999 against the schema's 10000 went unseen")
 	}
 }
 

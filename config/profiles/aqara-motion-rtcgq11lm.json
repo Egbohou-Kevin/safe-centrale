@@ -1,7 +1,7 @@
 {
   "name": "aqara.motion.rtcgq11lm",
   "models": ["RTCGQ11LM"],
-  "note": "Aqara motion sensor. It reports motion only: the clear comes from Zigbee2MQTT's own timer, about 90 seconds later, with the last_seen of the motion (hence rest). To check on the real device.",
+  "note": "Aqara motion sensor. It reports motion only: the clear comes from Zigbee2MQTT's own timer, about 90 seconds later, with the last_seen of the motion (hence rest). To check on the real device. voltage supposé, à vérifier sur l'appareil (only the contact sensor's voltage was read on the hub, 6 December 2026).",
   "capabilities": {
     "motion":  { "from": "occupancy", "map": { "true": "detected", "false": "clear" }, "rest": "clear" },
     "battery": { "from": "battery" },
