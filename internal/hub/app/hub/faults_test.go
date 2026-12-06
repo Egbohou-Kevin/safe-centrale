@@ -94,8 +94,8 @@ func TestASensorHeardOnceIsNoLongerSilent(t *testing.T) {
 	r := newRig(t, nil)
 	r.start()
 	r.device(devDoor, contract.CapContact, "closed")
-	r.device(devBack, contract.CapLink, "80")                         // any live word counts
-	r.device(devMotion, contract.CapAvailability, contract.ValOnline) // the adapter's word only
+	r.device(devBack, contract.CapAvailability, contract.ValOnline)    // a heartbeat: it spoke
+	r.device(devMotion, contract.CapAvailability, contract.ValOffline) // the adapter's word only
 	r.settle()
 	r.order(contract.CmdArm, contract.CommandArgs{}, contract.OriginApp, "u_owner")
 	drivertest.WaitFor(t, "the reply", func() bool { return len(eventsOf(r, contract.TypeAlarmAck)) == 1 })

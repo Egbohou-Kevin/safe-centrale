@@ -1066,6 +1066,11 @@ chaque appareil du registre, pour la fiche Capteurs de l'application.
   l'agent au cloud. Pas de renvoi périodique.
 - La centrale suit la présence de chaque appareil par son état `availability` retenu,
   au démarrage et ensuite : l'événement ne dit ni `since` ni `heard`.
+- Un appareil qui parle sans rien changer (un message de vie, une pile qui ne bouge pas)
+  fait publier par l'adaptateur un événement `availability` `online` seul, au plus une fois
+  toutes les 10 minutes par appareil, jamais retenu ni relayé au cloud : la centrale le
+  compte comme « entendu » pour la liste des appareils muets à la mise en marche
+  (Kevin, 06/12/2026 : « Ne répond pas » sur un capteur de porte bien vivant).
 
 ### `agent.status`
 

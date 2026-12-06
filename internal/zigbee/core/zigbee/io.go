@@ -137,6 +137,15 @@ type Presence struct {
 	Heard    time.Time
 }
 
+// Alive says that a device online spoke, even to repeat what it said (a heartbeat): the
+// hub counts it heard since its own start (its arming warns of a zone device it never
+// heard). At most once per aliveEvery for each device; never retained, never sent to
+// the cloud.
+type Alive struct {
+	DeviceID string
+	Since    time.Time
+}
+
 // Send writes to a device through Zigbee2MQTT. The IEEE address names the device
 // whatever its name in Zigbee2MQTT.
 type Send struct {
@@ -224,6 +233,7 @@ type Ignored struct{ What string }
 
 func (Changed) isAction()         {}
 func (Presence) isAction()        {}
+func (Alive) isAction()           {}
 func (Send) isAction()            {}
 func (PermitJoin) isAction()      {}
 func (Rename) isAction()          {}

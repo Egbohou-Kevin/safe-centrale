@@ -139,7 +139,9 @@ func (h *Hub) deviceState(d contract.DeviceEventData) {
 }
 
 func (h *Hub) deviceEvent(env contract.Envelope, d contract.DeviceEventData) {
-	if d.Capability != contract.CapAvailability { // the adapter's word, not the device's
+	// Offline is the adapter's word, not the device's; online is said when the device
+	// spoke, even to repeat itself (a heartbeat): it is heard.
+	if d.Capability != contract.CapAvailability || d.StringValue() == contract.ValOnline {
 		h.live.hear(d.DeviceID)
 	}
 	if d.Capability == contract.CapKeypad {

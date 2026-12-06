@@ -176,6 +176,9 @@ type Network struct {
 	// the start, when Zigbee2MQTT last heard it: its last news (see spokeAt).
 	seen map[string]time.Time
 	news map[string]time.Time
+	// alive is when each device was last said alive to the hub (see heard). Not saved:
+	// after a start, the first message of each device says it again.
+	alive map[string]time.Time
 	// coded: Zigbee2MQTT was told, since it last came online, which devices carry
 	// a code. Not saved: it is told again after each start.
 	coded bool
@@ -256,6 +259,7 @@ func (n *Network) Restore(s Snapshot) {
 		n.news = map[string]time.Time{}
 	}
 	n.said, n.coded, n.expelled, n.health = map[string]time.Time{}, false, map[string]int{}, Asking{}
+	n.alive = map[string]time.Time{}
 }
 
 // Devices lists the registry, sorted by id.

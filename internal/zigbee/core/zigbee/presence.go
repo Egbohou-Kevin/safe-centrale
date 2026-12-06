@@ -6,15 +6,28 @@ import (
 	"time"
 )
 
+// aliveEvery is how often a device online that speaks is said alive to the hub: often
+// enough that the first heartbeat after the hub's start (an Aqara sensor's comes about
+// hourly) is never held back for long, rarely enough for a chatty device (a siren).
+const aliveEvery = 10 * time.Minute
+
 // heard records that a device spoke, and brings it back online: now is when its
-// message reached us, news when Zigbee2MQTT heard it (see spokeAt).
+// message reached us, news when Zigbee2MQTT heard it (see spokeAt). A device online
+// is said alive (Alive), at most once per aliveEvery, even when its message changes
+// nothing: the hub counts it heard (Kevin, 06/12/2026: a door sensor alive, its
+// heartbeat at 23:09, was said "not responding" at the arming of 23:31).
 func (n *Network) heard(id string, now, news time.Time) []Action {
 	n.spokeAt(id, now, news)
 	if !n.s.Offline[id] {
-		return nil
+		if last, ok := n.alive[id]; ok && now.Before(last.Add(aliveEvery)) {
+			return nil
+		}
+		n.alive[id] = now
+		return []Action{Alive{DeviceID: id, Since: now}}
 	}
 	delete(n.s.Offline, id)
 	delete(n.s.Heard, id)
+	n.alive[id] = now
 	return []Action{Presence{DeviceID: id, Online: true, Since: now}}
 }
 

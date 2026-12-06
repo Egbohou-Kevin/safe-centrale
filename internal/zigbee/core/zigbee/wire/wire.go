@@ -68,6 +68,13 @@ func Presence(p zigbee.Presence) Device {
 	return Device{Event: &ev, State: &st}
 }
 
+// Alive builds the availability event of a device online that spoke: an event alone,
+// its state (online) unchanged and not published again.
+func Alive(a zigbee.Alive) Device {
+	ev := contract.DeviceEventData{DeviceID: a.DeviceID, Capability: contract.CapAvailability, Value: json.RawMessage(strconv.Quote(contract.ValOnline))}
+	return Device{Event: &ev}
+}
+
 func encode(v string, numeric bool) (json.RawMessage, error) {
 	if !numeric {
 		return json.RawMessage(strconv.Quote(v)), nil

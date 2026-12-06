@@ -237,7 +237,10 @@ func TestTheStateSurvivesARestart(t *testing.T) {
 	if !reflect.DeepEqual(again.n.Snapshot(), want) || again.n.Status().Bridge || again.n.Status().Devices != 2 {
 		t.Fatalf("%+v", again.n.Snapshot())
 	}
-	none(t, again.report("dev_door", map[string]any{"contact": false})) // known: no change
+	// Known: no change; the door is said alive, its first word since the start.
+	if as := again.report("dev_door", map[string]any{"contact": false}); len(as) != 1 || len(all[Alive](as)) != 1 {
+		t.Fatalf("%+v", as)
+	}
 	if acks := all[Ack](again.report("dev_siren", map[string]any{"alarm": "ON"})); len(acks) != 1 || acks[0].Ref != "c1" {
 		t.Fatal("the command waiting survives")
 	}

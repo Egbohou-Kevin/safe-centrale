@@ -44,6 +44,8 @@ func (a *App) dispatchOne(now time.Time, act zigbee.Action) error {
 	case zigbee.Presence:
 		a.log.Info("device presence", "device", v.DeviceID, "online", v.Online)
 		a.publishDevice(now, wire.Presence(v))
+	case zigbee.Alive:
+		a.publishDevice(now, wire.Alive(v))
 	case zigbee.Ack:
 		return a.publishAck(now, v)
 	case zigbee.Added, zigbee.Rejected, zigbee.Removed, zigbee.RegistryChanged, zigbee.PairFailed:

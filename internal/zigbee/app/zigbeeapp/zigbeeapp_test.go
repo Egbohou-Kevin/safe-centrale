@@ -188,7 +188,7 @@ func TestDeviceMessagesBecomeEventsAndStates(t *testing.T) {
 	r.pair("dev_door", "0x01", "MCCGQ11LM")
 	r.z2m("dev_door", `{"contact":true,"battery":90,"linkquality":100}`, false)
 	r.settle()
-	first := len(r.broker.On(contract.DeviceEventTopic(site, "dev_door")))
+	first := len(sensed(r.broker, "dev_door"))
 	if first != 2 {
 		t.Fatalf("the first door state and the battery are events: %d", first)
 	}
@@ -197,8 +197,8 @@ func TestDeviceMessagesBecomeEventsAndStates(t *testing.T) {
 		t.Fatalf("%+v", contact)
 	}
 	r.z2m("dev_door", `{"contact":false,"battery":90,"linkquality":100}`, false)
-	drivertest.WaitFor(t, "the door event", func() bool { return len(r.broker.On(contract.DeviceEventTopic(site, "dev_door"))) == first+1 })
-	ev := r.broker.On(contract.DeviceEventTopic(site, "dev_door"))[first]
+	drivertest.WaitFor(t, "the door event", func() bool { return len(sensed(r.broker, "dev_door")) == first+1 })
+	ev := sensed(r.broker, "dev_door")[first]
 	d, _ := contract.DecodeData[contract.DeviceEventData](ev.Env)
 	if d.Capability != "contact" || d.StringValue() != "open" || ev.Retain {
 		t.Fatalf("%+v", d)
@@ -299,15 +299,15 @@ func TestAKeypadCodeIsPublishedButNeverLogged(t *testing.T) {
 	r := newRig(t, nil)
 	r.pair("dev_kp", "0x03", "KP-1")
 	r.z2m("dev_kp", `{"action":"disarm","action_code":"482915"}`, false)
-	drivertest.WaitFor(t, "the keypad event", func() bool { return len(r.broker.On(contract.DeviceEventTopic(site, "dev_kp"))) == 1 })
-	d, _ := contract.DecodeData[contract.DeviceEventData](r.broker.On(contract.DeviceEventTopic(site, "dev_kp"))[0].Env)
+	drivertest.WaitFor(t, "the keypad event", func() bool { return len(sensed(r.broker, "dev_kp")) == 1 })
+	d, _ := contract.DecodeData[contract.DeviceEventData](sensed(r.broker, "dev_kp")[0].Env)
 	if d.Code != "482915" || d.StringValue() != "disarm" {
 		t.Fatalf("%+v", d)
 	}
 	// A code that is not digits is refused, and still not logged.
 	r.z2m("dev_kp", `{"action":"disarm","action_code":"48x915"}`, false)
 	r.settle()
-	if len(r.broker.On(contract.DeviceEventTopic(site, "dev_kp"))) != 1 {
+	if len(sensed(r.broker, "dev_kp")) != 1 {
 		t.Fatal("refused")
 	}
 	if l := r.logs.String(); strings.Contains(l, "482915") || strings.Contains(l, "48x915") {
@@ -325,9 +325,8 @@ func TestAKeypadCodeIsNeverKeptByTheBroker(t *testing.T) {
 	r.pair("dev_kp", "0x03", "KP-1")
 	r.z2m("dev_kp", `{"action":"disarm","action_code":"482915"}`, false)
 	r.z2m("dev_kp", `{"action":"arm_all_zones"}`, false)
-	topic := contract.DeviceEventTopic(site, "dev_kp")
-	drivertest.WaitFor(t, "the keypad events", func() bool { return len(r.broker.On(topic)) == 2 })
-	if got := r.broker.On(topic); got[0].QoS != 0 || got[1].QoS != 1 {
+	drivertest.WaitFor(t, "the keypad events", func() bool { return len(sensed(r.broker, "dev_kp")) == 2 })
+	if got := sensed(r.broker, "dev_kp"); got[0].QoS != 0 || got[1].QoS != 1 {
 		t.Fatalf("with the code at QoS %d, without at QoS %d", got[0].QoS, got[1].QoS)
 	}
 }
@@ -340,8 +339,8 @@ func TestAKeyPressedWhileTheAdapterWasDownKeepsItsTime(t *testing.T) {
 	r.pair("dev_kp", "0x03", "KP-1")
 	heard := r.clock.Now().Add(-2 * time.Hour)
 	r.z2m("dev_kp", `{"action":"disarm","action_code":"482915","last_seen":"`+heard.Format(time.RFC3339)+`"}`, false)
-	drivertest.WaitFor(t, "the keypad event", func() bool { return len(r.broker.On(contract.DeviceEventTopic(site, "dev_kp"))) == 1 })
-	if ts := r.broker.On(contract.DeviceEventTopic(site, "dev_kp"))[0].Env.TS.Time; !ts.Equal(heard) {
+	drivertest.WaitFor(t, "the keypad event", func() bool { return len(sensed(r.broker, "dev_kp")) == 1 })
+	if ts := sensed(r.broker, "dev_kp")[0].Env.TS.Time; !ts.Equal(heard) {
 		t.Fatalf("event written at %v, the key was heard at %v", ts, heard)
 	}
 	r.validateAll()
@@ -575,11 +574,11 @@ func TestADoorIsHeardAfterTheClockIsSetBack(t *testing.T) {
 	seen := func(at time.Time) string { return `"last_seen":"` + at.Format(time.RFC3339) + `"` }
 	r.z2m("dev_door", `{"contact":true,`+seen(r.clock.Now())+`}`, false)
 	r.settle()
-	before := len(r.broker.On(contract.DeviceEventTopic(site, "dev_door")))
+	before := len(sensed(r.broker, "dev_door"))
 	r.clock.Set(r.clock.Now().Add(-30 * time.Minute))
 	r.z2m("dev_door", `{"contact":false,`+seen(r.clock.Now().Add(-time.Second))+`}`, false)
-	drivertest.WaitFor(t, "the door event", func() bool { return len(r.broker.On(contract.DeviceEventTopic(site, "dev_door"))) == before+1 })
-	ev := r.broker.On(contract.DeviceEventTopic(site, "dev_door"))[before]
+	drivertest.WaitFor(t, "the door event", func() bool { return len(sensed(r.broker, "dev_door")) == before+1 })
+	ev := sensed(r.broker, "dev_door")[before]
 	if d, _ := contract.DecodeData[contract.DeviceEventData](ev.Env); d.StringValue() != "open" {
 		t.Fatalf("%+v", d)
 	}
@@ -637,4 +636,47 @@ func TestAClockSetForwardAtTheStartSilencesNoDevice(t *testing.T) {
 		t.Fatalf("%+v", p)
 	}
 	again.validateAll()
+}
+
+// sensed is what a device said (its device events), without the adapter's word that it
+// is alive (availability).
+func sensed(b *outboxtest.Broker, id string) []outboxtest.Message {
+	var out []outboxtest.Message
+	for _, m := range b.On(contract.DeviceEventTopic(site, id)) {
+		if d, err := contract.DecodeData[contract.DeviceEventData](m.Env); err == nil && d.Capability == contract.CapAvailability {
+			continue
+		}
+		out = append(out, m)
+	}
+	return out
+}
+
+// A heartbeat that changes nothing still says the device alive, as an event alone: the
+// hub counts it heard since its start (its arming warns of a zone device never heard).
+// Kevin, 06/12/2026: a door sensor alive was said "not responding" at the arming.
+func TestAHeartbeatSaysTheDeviceAlive(t *testing.T) {
+	r := newRig(t, nil)
+	r.pair("dev_door", "0x01", "MCCGQ11LM")
+	alive := func() int {
+		n := 0
+		for _, m := range r.broker.On(contract.DeviceEventTopic(site, "dev_door")) {
+			if d, _ := contract.DecodeData[contract.DeviceEventData](m.Env); d.Capability == contract.CapAvailability && d.StringValue() == contract.ValOnline {
+				n++
+			}
+		}
+		return n
+	}
+	r.z2m("dev_door", `{"contact":true}`, false)
+	r.z2m("dev_door", `{"contact":true}`, false) // the same, at once: said alive once
+	r.settle()
+	if got := alive(); got != 1 {
+		t.Fatalf("said alive %d times, want once", got)
+	}
+	r.clock.Advance(10 * time.Minute)
+	r.z2m("dev_door", `{"contact":true}`, false) // the next heartbeat: nothing changed
+	drivertest.WaitFor(t, "alive again", func() bool { return alive() == 2 })
+	if len(r.broker.On(contract.DeviceStateTopic(site, "dev_door", contract.CapAvailability))) > 1 {
+		t.Fatal("the availability state is published again")
+	}
+	r.validateAll()
 }

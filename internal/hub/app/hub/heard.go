@@ -8,7 +8,8 @@ import (
 )
 
 // heardLive is the devices heard live since the hub started. It is not saved: after
-// a restart, a device counts as silent until it speaks again. HandleMessage feeds it,
+// a restart, a device counts as silent until it speaks again (a heartbeat counts: the
+// adapter says it online). HandleMessage feeds it,
 // the engine's loop reads it.
 type heardLive struct {
 	mu    sync.Mutex
