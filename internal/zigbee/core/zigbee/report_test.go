@@ -62,6 +62,25 @@ func TestNumbersAreScaledAndAnnouncedWhenTheyMoveEnough(t *testing.T) {
 	}
 }
 
+// A voltage in millivolts goes past 100: its rule has the contract's top.
+func TestAVoltageIsReadInMillivoltsUpToItsTop(t *testing.T) {
+	h := newHarness(t, func(c *Config) {
+		c.Profiles[0].Capabilities["voltage"] = Rule{From: "voltage", Step: 10, Top: 10000}
+	})
+	h.add("dev_door", ieeeDoor, "MCCGQ11LM")
+	out := h.report("dev_door", map[string]any{"voltage": 3025.0})
+	if ch := all[Changed](out); len(ch) != 1 || ch[0].Capability != "voltage" || ch[0].Value != "3025" || !ch[0].Numeric {
+		t.Fatalf("%+v", out)
+	}
+	none(t, h.report("dev_door", map[string]any{"voltage": 3019.0})) // -6: too little
+	if ch := all[Changed](h.report("dev_door", map[string]any{"voltage": 3010.0})); len(ch) != 1 || ch[0].Value != "3010" {
+		t.Fatalf("%+v", ch)
+	}
+	if ch := all[Changed](h.report("dev_door", map[string]any{"voltage": 12000.0})); len(ch) != 1 || ch[0].Value != "10000" {
+		t.Fatalf("clamped to its top: %+v", ch)
+	}
+}
+
 func TestRetainedMessagesRestoreTheStateWithoutEvents(t *testing.T) {
 	h := newHarness(t)
 	h.add("dev_door", ieeeDoor, "MCCGQ11LM")

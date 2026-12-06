@@ -24,6 +24,15 @@ type Battery struct {
 	Percent  int
 }
 
+// Voltage is a battery's voltage in millivolts, from a sensor that gives it. The
+// monitor keeps it for the device list only: no rule reads it, the weak battery stays
+// a matter of the percentage.
+type Voltage struct {
+	Now      time.Time
+	DeviceID string
+	MV       int
+}
+
 // Availability says whether a device is answering. The adapter decides when a
 // silent device counts as offline; this package only records it.
 //
@@ -115,6 +124,7 @@ func (u Updating) at() time.Time { return u.Now }
 func (t Tick) at() time.Time         { return t.Now }
 func (m Mains) at() time.Time        { return m.Now }
 func (b Battery) at() time.Time      { return b.Now }
+func (v Voltage) at() time.Time      { return v.Now }
 func (a Availability) at() time.Time { return a.Now }
 func (r Registry) at() time.Time     { return r.Now }
 func (f Forget) at() time.Time       { return f.Now }

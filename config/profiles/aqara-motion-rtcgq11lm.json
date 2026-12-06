@@ -5,6 +5,7 @@
   "capabilities": {
     "motion":  { "from": "occupancy", "map": { "true": "detected", "false": "clear" }, "rest": "clear" },
     "battery": { "from": "battery" },
+    "voltage": { "from": "voltage", "step": 10 },
     "link":    { "from": "linkquality", "max": 255, "step": 20 }
   }
 }

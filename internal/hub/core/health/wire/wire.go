@@ -22,6 +22,12 @@ func Input(d contract.DeviceEventData, now time.Time) (in health.Input, ok bool)
 			return nil, false
 		}
 		return health.Battery{Now: now, DeviceID: d.DeviceID, Percent: percent}, true
+	case contract.CapVoltage:
+		mv, valid := d.IntValue()
+		if !valid {
+			return nil, false
+		}
+		return health.Voltage{Now: now, DeviceID: d.DeviceID, MV: mv}, true
 	case contract.CapAvailability:
 		return health.Availability{
 			Now: now, DeviceID: d.DeviceID, Online: d.StringValue() == contract.ValOnline,

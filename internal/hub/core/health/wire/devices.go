@@ -10,7 +10,7 @@ import (
 
 // deviceTypes is the order in which a device's capabilities decide what it is for the
 // owner: a keypad also has a panic key, a smoke detector a tamper switch. Tamper,
-// battery and link never decide. A siren's capability comes from its commands.
+// battery, voltage and link never decide. A siren's capability comes from its commands.
 var deviceTypes = []string{
 	contract.CapSiren, contract.CapKeypad, contract.CapSmoke, contract.CapContact,
 	contract.CapMotion, contract.CapGlassBreak, contract.CapVibration, contract.CapPanic,
@@ -59,6 +59,9 @@ func Devices(devices []health.Device) contract.DevicesData {
 		}
 		if d.BatteryKnown {
 			dh.Battery = &d.Battery
+		}
+		if d.VoltageKnown {
+			dh.VoltageMV = &d.Voltage
 		}
 		out.Devices = append(out.Devices, dh)
 	}

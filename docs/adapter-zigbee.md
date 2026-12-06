@@ -82,7 +82,9 @@ un par fichier, dans le dossier `profiles_dir` (exemples dans `config/profiles/`
 - Une capacité lit un champ (`from`). Avec `map`, la valeur brute écrite en texte
   (`"true"`, `"false"`, `"disarm"`) devient la nôtre ; sans `map`, c'est un nombre de 0
   à 100, ramené à cette échelle par `max` (255 pour `linkquality`) et annoncé quand il
-  bouge d'au moins `step` (5 par défaut).
+  bouge d'au moins `step` (5 par défaut). La borne haute est celle du contrat pour la
+  capacité : 10000 pour `voltage`, en millivolts, sans changement d'échelle (depuis le
+  6 décembre 2026).
 - `momentary` : une action (bouton panique, touche de clavier), annoncée à chaque
   message, jamais gardée comme état. `code_from` : le champ du code tapé (clavier).
   Seuls `disarm` et `silence` portent le code ; un code tapé avec une autre touche est
@@ -116,7 +118,8 @@ démarrage.
 
 Les champs de Zigbee2MQTT les plus courants pour nos capteurs : `contact`
 (vrai = fermé), `occupancy` (mouvement), `smoke`, `vibration`, `tamper`,
-`battery`, `linkquality` (0 à 255), `action` (boutons et claviers). Les claviers et
+`battery`, `voltage` (tension de la pile en mV, chez les Aqara), `linkquality` (0 à 255),
+`action` (boutons et claviers). Les claviers et
 les boutons panique varient beaucoup d'un modèle à l'autre : chacun a son profil.
 
 ## Registre des appareils

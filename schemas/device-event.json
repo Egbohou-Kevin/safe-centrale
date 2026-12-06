@@ -23,7 +23,8 @@
         "mains",
         "availability",
         "battery",
-        "link"
+        "link",
+        "voltage"
       ]
     },
     "value": {
@@ -347,6 +348,27 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 100
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "capability": {
+            "const": "voltage"
+          }
+        },
+        "required": [
+          "capability"
+        ]
+      },
+      "then": {
+        "properties": {
+          "value": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
           }
         }
       }

@@ -50,6 +50,8 @@ func TestOnlyWhatTheContractListsGoesUp(t *testing.T) {
 
 	// What stays on the site.
 	h.local(topic("device", "dev_door", "event"), contract.TypeDeviceEvent, event("dev_door", contract.CapContact, contract.ValOpen, ""))
+	// The voltage reaches the cloud in system.devices only, rounded: never reading by reading.
+	h.local(topic("device", "dev_door", "event"), contract.TypeDeviceEvent, contract.DeviceEventData{DeviceID: "dev_door", Capability: contract.CapVoltage, Value: json.RawMessage(`3025`)})
 	h.local(topic("device", "dev_keypad", "event"), contract.TypeDeviceEvent, event("dev_keypad", contract.CapKeypad, "disarm", "123456"))
 	h.local(topic("device", "dev_x", "event"), contract.TypeDeviceEvent, event("dev_x", contract.CapPanic, contract.ValPressed, "123456"))
 	h.local(topic("registry", "event"), contract.TypeRegistryDeviceAdded, contract.RegistryDeviceAddedData{DeviceID: "dev_a", Model: "m", Capabilities: []string{"contact"}})

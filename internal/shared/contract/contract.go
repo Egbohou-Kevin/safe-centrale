@@ -113,6 +113,7 @@ const (
 	CapBattery      = "battery"
 	CapLink         = "link"
 	CapAvailability = "availability"
+	CapVoltage      = "voltage" // a battery's voltage in mV (Zigbee2MQTT's voltage), for system.devices only
 )
 
 // Capability values.
@@ -284,5 +285,17 @@ var allowedValues = map[string][]string{
 	CapAvailability: {ValOnline, ValOffline},
 }
 
-// numericCapabilities are the capabilities whose value is an integer from 0 to 100.
-var numericCapabilities = map[string]bool{CapBattery: true, CapLink: true}
+// MaxVoltageMV is the highest voltage a device may report, in millivolts: well above
+// any battery of a sensor (a CR2032 gives 3000, two AA cells 3000, a 9 V block 9000).
+const MaxVoltageMV = 10000
+
+// numericCapabilities are the capabilities whose value is an integer from 0 to the
+// number given.
+var numericCapabilities = map[string]int{CapBattery: 100, CapLink: 100, CapVoltage: MaxVoltageMV}
+
+// NumericMax returns the highest value of a numeric capability (its lowest is 0); ok is
+// false for a capability whose values are words.
+func NumericMax(capability string) (top int, ok bool) {
+	top, ok = numericCapabilities[capability]
+	return top, ok
+}

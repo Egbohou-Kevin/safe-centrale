@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"safehome/internal/shared/contract"
 	"safehome/internal/zigbee/app/zigbeeapp"
 	"safehome/internal/zigbee/core/zigbee"
 )
@@ -37,6 +38,11 @@ func TestTheExampleFileAndProfilesAreValidAndRepeatTheDefaults(t *testing.T) {
 		// two missed signs of life make it offline, not four hours.
 		if p.Name == "aqara.contact.mccgq11lm" && p.OfflineAfter != 2*time.Hour {
 			t.Errorf("the door contact goes offline after %v", p.OfflineAfter)
+		}
+		// The Aqara sensors give their battery's voltage (read on the real Pi, 6
+		// December 2026: "voltage":3025); the Sonoff siren gives none.
+		if _, ok := p.Capabilities["voltage"]; ok != strings.HasPrefix(p.Name, "aqara.") {
+			t.Errorf("%s: voltage %v", p.Name, ok)
 		}
 		// The Sonoff siren sounds for the cycle the hub asks, and a command is done only
 		// once Zigbee2MQTT says the siren took it.
@@ -138,6 +144,18 @@ func TestAProfileIsReadWithItsCommands(t *testing.T) {
 	if p.OfflineAfter != 2*time.Hour || p.Capabilities["link"].Max != 255 || p.Capabilities["link"].Step != 20 ||
 		p.Commands["siren.on"].Confirm.Value != "on" || p.Commands["siren.on"].Payload["warning"] == nil {
 		t.Fatalf("%+v", p)
+	}
+}
+
+// A number takes the contract's range: a voltage in millivolts, a battery in percent.
+func TestANumberTakesTheContractsTop(t *testing.T) {
+	p, err := ParseProfile([]byte(`{"name": "aqara.contact.mccgq11lm", "models": ["MCCGQ11LM"],
+		"capabilities": {"battery": {"from": "battery"}, "voltage": {"from": "voltage", "step": 10}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Capabilities["voltage"].Top != contract.MaxVoltageMV || p.Capabilities["battery"].Top != 100 {
+		t.Fatalf("%+v", p.Capabilities)
 	}
 }
 

@@ -77,6 +77,13 @@
             "type": "boolean",
             "const": true,
             "description": "Présent seulement quand la pile est faible"
+          },
+          "voltage_mv": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000,
+            "multipleOf": 10,
+            "description": "Tension de la pile en mV, arrondie à la dizaine inférieure ; absente quand l'appareil ne la donne pas (depuis le 6 décembre 2026)"
           }
         },
         "required": [

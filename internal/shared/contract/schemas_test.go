@@ -276,7 +276,7 @@ func TestSchemaCapabilityValuesMatchGo(t *testing.T) {
 	seen := 0
 	for _, c := range s.AllOf {
 		capability := c.If.Properties["capability"].Const
-		if numericCapabilities[capability] {
+		if _, numeric := numericCapabilities[capability]; numeric {
 			continue
 		}
 		seen++
@@ -360,7 +360,7 @@ func TestSchemasAcceptValidMessages(t *testing.T) {
 	for _, c := range []struct {
 		capability string
 		value      string
-	}{{CapBattery, `82`}, {CapLink, `0`}, {CapPanic, `"pressed"`}, {CapKeypad, `"arm_now"`}, {CapAvailability, `"offline"`}} {
+	}{{CapBattery, `82`}, {CapLink, `0`}, {CapVoltage, `3020`}, {CapPanic, `"pressed"`}, {CapKeypad, `"arm_now"`}, {CapAvailability, `"offline"`}} {
 		schematest.Validate(t, "device-event.json", DeviceEventData{DeviceID: "d", Capability: c.capability, Value: json.RawMessage(c.value)})
 	}
 

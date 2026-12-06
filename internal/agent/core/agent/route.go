@@ -26,7 +26,8 @@ type upRoute struct {
 }
 
 // upCapabilities are the device events worth the cloud's attention. Never keypad: it
-// carries the code.
+// carries the code. Never voltage either: the cloud reads it in system.devices,
+// rounded, not reading by reading (6 December 2026).
 var upCapabilities = []string{contract.CapSmoke, contract.CapPanic, contract.CapTamper, contract.CapMains, contract.CapBattery}
 
 var alarmEvents = []string{

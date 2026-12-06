@@ -44,6 +44,10 @@ type Device struct {
 	Battery      int
 	BatteryKnown bool
 	BatteryLow   bool
+	// The last voltage read in millivolts, rounded down to the ten, when the device
+	// gives one. A measure only: nothing here judges it.
+	Voltage      int
+	VoltageKnown bool
 }
 
 // Devices returns the list, sorted by id: the registered devices only, whatever the
@@ -61,6 +65,7 @@ func (m *Monitor) Devices() []Device {
 			d.Since, d.Heard = a.Since, a.Heard
 		}
 		d.Battery, d.BatteryKnown = m.s.Batteries[id]
+		d.Voltage, d.VoltageKnown = m.s.Voltages[id]
 		out = append(out, d)
 	}
 	return out
@@ -81,9 +86,14 @@ func (m *Monitor) forget(id string) {
 	delete(m.s.LowBattery, id)
 	delete(m.s.Registry, id)
 	delete(m.s.Batteries, id)
+	delete(m.s.Voltages, id)
 	delete(m.s.Absences, id)
 }
 
 // roundTen keeps a percentage to the nearest ten: the list need not move with every
 // point a battery loses.
 func roundTen(percent int) int { return (min(max(percent, 0), 100) + 5) / 10 * 10 }
+
+// floorTen keeps a voltage to the ten below: the list need not move with every
+// millivolt, and a voltage never reads higher than it was.
+func floorTen(mv int) int { return mv / 10 * 10 }

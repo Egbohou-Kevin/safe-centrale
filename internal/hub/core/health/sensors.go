@@ -55,3 +55,11 @@ func (m *Monitor) battery(b Battery) []Action {
 	m.s.Batteries[b.DeviceID] = roundTen(b.Percent)
 	return nil
 }
+
+// voltage keeps a sensor's last voltage for the device list; it raises nothing.
+func (m *Monitor) voltage(v Voltage) {
+	if v.MV < 0 || v.DeviceID == m.cfg.HubDeviceID {
+		return // not a reading; the hub's own module is no sensor of the list
+	}
+	m.s.Voltages[v.DeviceID] = floorTen(v.MV)
+}

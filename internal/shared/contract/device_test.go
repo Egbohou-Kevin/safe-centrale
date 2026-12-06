@@ -19,6 +19,8 @@ func TestDeviceEventValidate(t *testing.T) {
 		{DeviceID: "d", Capability: CapMotion, Value: json.RawMessage(`"clear"`)},
 		{DeviceID: "d", Capability: CapBattery, Value: json.RawMessage(`82`)},
 		{DeviceID: "d", Capability: CapLink, Value: json.RawMessage(`0`)},
+		{DeviceID: "d", Capability: CapVoltage, Value: json.RawMessage(`3025`)},
+		{DeviceID: "d", Capability: CapVoltage, Value: json.RawMessage(`10000`)},
 		{DeviceID: "d", Capability: CapKeypad, Value: json.RawMessage(`"disarm"`)},
 	}
 	for _, d := range ok {
@@ -34,6 +36,9 @@ func TestDeviceEventValidate(t *testing.T) {
 		{DeviceID: "d", Capability: CapBattery, Value: json.RawMessage(`101`)},
 		{DeviceID: "d", Capability: CapBattery, Value: json.RawMessage(`-1`)},
 		{DeviceID: "d", Capability: CapBattery, Value: json.RawMessage(`"full"`)},
+		{DeviceID: "d", Capability: CapVoltage, Value: json.RawMessage(`10001`)},
+		{DeviceID: "d", Capability: CapVoltage, Value: json.RawMessage(`-1`)},
+		{DeviceID: "d", Capability: CapVoltage, Value: json.RawMessage(`3.02`)},
 		{DeviceID: "d", Capability: CapPanic, Value: json.RawMessage(`"released"`)},
 	}
 	for _, d := range bad {

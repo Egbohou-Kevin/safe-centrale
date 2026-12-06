@@ -3,6 +3,7 @@ package health
 import (
 	"encoding/json"
 	"reflect"
+	"slices"
 	"testing"
 	"time"
 )
@@ -116,6 +117,36 @@ func TestTheBatteryIsListedToTheNearestTen(t *testing.T) {
 	}
 }
 
+// A voltage is listed rounded down to the ten, as given: no rule reads it, so it
+// raises nothing and leaves the weak battery to the percentage.
+func TestTheVoltageIsListedRoundedDownToTheTen(t *testing.T) {
+	h := newHarness(t)
+	h.registry(map[string][]string{"dev_door": {"battery", "contact", "voltage"}, "dev_siren": {"siren"}})
+	for _, c := range []struct{ reading, listed int }{{3025, 3020}, {3029, 3020}, {3030, 3030}, {2009, 2000}, {0, 0}} {
+		if out := h.m.Handle(Voltage{Now: h.now, DeviceID: "dev_door", MV: c.reading}); len(out) != 0 {
+			t.Fatalf("reading %d raised %+v", c.reading, out)
+		}
+		if d := h.m.Devices()[0]; !d.VoltageKnown || d.Voltage != c.listed || d.BatteryKnown || d.BatteryLow {
+			t.Errorf("reading %d: %+v", c.reading, d)
+		}
+	}
+	h.m.Handle(Voltage{Now: h.now, DeviceID: "dev_door", MV: -10}) // not a reading
+	if d := h.m.Devices()[0]; d.Voltage != 0 || !d.VoltageKnown {
+		t.Fatalf("%+v", d)
+	}
+	if d := h.m.Devices()[1]; d.VoltageKnown {
+		t.Fatalf("a device that gives no voltage has none: %+v", d)
+	}
+	h.m.Handle(Voltage{Now: h.now, DeviceID: hub, MV: 3300})
+	if _, ok := h.m.Snapshot().Voltages[hub]; ok {
+		t.Fatal("the hub's module is not a sensor")
+	}
+	h.m.Handle(Forget{Now: h.now, DeviceID: "dev_door"})
+	if len(h.m.Snapshot().Voltages) != 0 {
+		t.Fatal("a device forgotten keeps no voltage")
+	}
+}
+
 // The list follows the registry: a new list replaces the old one. A device removed
 // from the site is forgotten with all the monitor knew of it.
 func TestTheListFollowsTheRegistry(t *testing.T) {
@@ -140,8 +171,12 @@ func TestTheListSurvivesARestart(t *testing.T) {
 	h := newHarness(t, shopZones)
 	h.registry(shopRegistry)
 	h.battery("dev_smoke", 10)
+	h.m.Handle(Voltage{Now: h.now, DeviceID: "dev_smoke", MV: 2875})
 	h.offline("dev_back", t0, t0.Add(-4*time.Hour))
 	want := h.m.Devices()
+	if !slices.ContainsFunc(want, func(d Device) bool { return d.VoltageKnown && d.Voltage == 2870 }) {
+		t.Fatalf("the voltage must be in the list before the restart: %+v", want)
+	}
 
 	raw, _ := json.Marshal(h.m.Snapshot())
 	var s Snapshot

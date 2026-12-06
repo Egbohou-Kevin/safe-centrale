@@ -54,6 +54,9 @@ func TestTheDeviceListSchemaMatchesGo(t *testing.T) {
 			t.Errorf("%s maxLength %v, MaxDeviceName %d", field, got, MaxDeviceName)
 		}
 	}
+	if got := item.Properties["voltage_mv"]["maximum"]; got != float64(MaxVoltageMV) {
+		t.Errorf("voltage_mv maximum %v, MaxVoltageMV %d", got, MaxVoltageMV)
+	}
 }
 
 // The example of docs/contract.md: a contact offline since 18:47, last heard at
@@ -64,7 +67,7 @@ func TestTheDeviceListSchemaAcceptsTheContractsExample(t *testing.T) {
 	list := DevicesData{Devices: []DeviceHealth{
 		{ID: "dev_back", Name: "Arri\u00e8re-cour", Zone: "instant", Type: CapContact, Since: since, Heard: heard, Battery: intPtr(60)},
 		{ID: "dev_smoke", Name: "R\u00e9serve", Zone: "24h_fire", Type: CapSmoke, Online: true, Battery: intPtr(10), BatteryLow: true},
-		{ID: "dev_door", Name: "Entr\u00e9e", Zone: "entry", Room: "Accueil", Type: CapContact, Online: true, Battery: intPtr(80)},
+		{ID: "dev_door", Name: "Entr\u00e9e", Zone: "entry", Room: "Accueil", Type: CapContact, Online: true, Battery: intPtr(80), VoltageMV: intPtr(3020)},
 		{ID: "dev_siren1", Type: CapSiren, Online: true},
 	}}
 	schematest.Validate(t, "system-devices.json", list)
@@ -89,6 +92,10 @@ func TestTheDeviceListSchemaRefusesWhatTheContractRefuses(t *testing.T) {
 		"online, with heard":        strings.Replace(online, `"since":"2026-10-24T18:47:00.000Z",`, "", 1),
 		"a battery not rounded":     strings.Replace(ok, `"battery":60`, `"battery":64`, 1),
 		"a battery above 100":       strings.Replace(ok, `"battery":60`, `"battery":110`, 1),
+		"a voltage not rounded":     strings.Replace(ok, `"battery":60`, `"battery":60,"voltage_mv":3025`, 1),
+		"a voltage above the top":   strings.Replace(ok, `"battery":60`, `"battery":60,"voltage_mv":10010`, 1),
+		"a negative voltage":        strings.Replace(ok, `"battery":60`, `"battery":60,"voltage_mv":-10`, 1),
+		"a voltage in volts":        strings.Replace(ok, `"battery":60`, `"battery":60,"voltage_mv":3.02`, 1),
 		"a weak battery said false": strings.Replace(ok, `"battery":60`, `"battery":60,"battery_low":false`, 1),
 		"an unknown type":           strings.Replace(ok, `"contact"`, `"tamper"`, 1),
 		"an unknown zone":           strings.Replace(ok, `"type"`, `"zone":"perimeter","type"`, 1),

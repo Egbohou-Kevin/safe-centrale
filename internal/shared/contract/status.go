@@ -146,6 +146,10 @@ type DeviceHealth struct {
 	// none was read; BatteryLow is present, and true, while the battery is weak.
 	Battery    *int `json:"battery,omitempty"`
 	BatteryLow bool `json:"battery_low,omitempty"`
+	// VoltageMV is the battery's last voltage read, in millivolts, rounded down to the
+	// ten (since 6 December 2026), absent when the device gives none. A measure only:
+	// the cloud says what it means, the hub judges nothing of it (AD-23).
+	VoltageMV *int `json:"voltage_mv,omitempty"`
 }
 
 // ContactsData is the payload of system.contacts: the site's contacts, in the order

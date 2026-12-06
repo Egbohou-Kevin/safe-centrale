@@ -38,9 +38,11 @@ type Snapshot struct {
 
 	// For the device list (Devices): the registered devices with their capabilities,
 	// the last battery reading of each sensor rounded to ten (all the list says of it),
-	// and since when and since what news each offline device is offline.
+	// its last voltage rounded down to the ten, and since when and since what news
+	// each offline device is offline.
 	Registry  map[string][]string `json:"registry"`
 	Batteries map[string]int      `json:"batteries"`
+	Voltages  map[string]int      `json:"voltages"`
 	Absences  map[string]Absence  `json:"absences"`
 
 	NextSummary time.Time `json:"next_summary"`
@@ -62,6 +64,7 @@ func (s Snapshot) clone() Snapshot {
 	s.LowBattery = maps.Clone(s.LowBattery)
 	s.Registry = maps.Clone(s.Registry) // a device's list is replaced, never changed in place
 	s.Batteries = maps.Clone(s.Batteries)
+	s.Voltages = maps.Clone(s.Voltages)
 	s.Absences = maps.Clone(s.Absences)
 	return s
 }
@@ -71,6 +74,7 @@ func (s Snapshot) clone() Snapshot {
 func (s *Snapshot) fill() {
 	s.Offline, s.LowBattery = orEmpty(s.Offline), orEmpty(s.LowBattery)
 	s.Registry, s.Batteries, s.Absences = orEmpty(s.Registry), orEmpty(s.Batteries), orEmpty(s.Absences)
+	s.Voltages = orEmpty(s.Voltages)
 }
 
 func orEmpty[K comparable, V any](m map[K]V) map[K]V {
@@ -213,6 +217,8 @@ func (m *Monitor) Handle(in Input) []Action {
 		}
 	case Battery:
 		out = append(out, m.battery(v)...)
+	case Voltage:
+		m.voltage(v)
 	case Availability:
 		out = append(out, m.availability(v)...)
 	case Registry:
