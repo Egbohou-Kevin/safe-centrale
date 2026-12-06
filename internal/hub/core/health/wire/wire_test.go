@@ -88,7 +88,7 @@ func TestADayOfSupervisionFromContractEvents(t *testing.T) {
 	want := map[health.AlertKind]int{
 		health.AlertHubBatteryLow: 2, // 40 % and 10 %
 		health.AlertMainsRestored: 1,
-		health.AlertDeviceOffline: 1,
+		health.AlertDeviceOffline: 2, // at the fall, then in the next morning's summary
 		health.AlertBatteryLow:    1,
 	}
 	for kind, n := range want {
@@ -96,8 +96,8 @@ func TestADayOfSupervisionFromContractEvents(t *testing.T) {
 			t.Errorf("%s: %d alerts, want %d", kind, seen[kind], n)
 		}
 	}
-	if len(all) != 5 {
-		t.Errorf("%d alerts, want 5: %+v", len(all), all)
+	if len(all) != 6 {
+		t.Errorf("%d alerts, want 6: %+v", len(all), all)
 	}
 }
 

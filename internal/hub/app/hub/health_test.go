@@ -77,13 +77,14 @@ func TestAHubWithoutPowerModuleSaysNoneAndNeverAlertsOnPower(t *testing.T) {
 func TestDailySummaryOfFaultsFromTheClock(t *testing.T) {
 	r := newRig(t, nil)
 	r.start()
-	r.offline(devBack, time.Time{})
+	r.offline(devBack, time.Time{}) // said at once (low), then in the summary
 	r.device(devMotion, contract.CapBattery, "9")
+	drivertest.WaitFor(t, "the fall", func() bool { return len(eventsOf(r, contract.TypeAlertRequest)) == 1 })
 	r.settle()
 	r.clock.Advance(13 * time.Hour) // next morning, 10:00 (the summary is at 09:00)
-	drivertest.WaitFor(t, "the summary", func() bool { return len(eventsOf(r, contract.TypeAlertRequest)) == 2 })
+	drivertest.WaitFor(t, "the summary", func() bool { return len(eventsOf(r, contract.TypeAlertRequest)) == 3 })
 	kinds := map[string][]string{}
-	for _, al := range eventsOf(r, contract.TypeAlertRequest) {
+	for _, al := range eventsOf(r, contract.TypeAlertRequest)[1:] {
 		d := dataOf[contract.AlertRequestData](t, al)
 		kinds[d.Kind] = d.Devices
 		if d.Urgency != contract.UrgencyLow {
@@ -111,18 +112,18 @@ func offlineAlerts(r *rig) []contract.AlertRequestData {
 func TestASensorThatFallsWhileArmedIsSaidAtOnce(t *testing.T) {
 	r := newRig(t, nil)
 	r.start()
-	r.offline(devMotion, time.Time{}) // disarmed: nothing new, the daily summary says it
-	r.settle()
-	if got := offlineAlerts(r); len(got) != 0 {
-		t.Fatalf("disarmed: %+v", got)
+	r.offline(devMotion, time.Time{}) // disarmed: said at once too, low (Kevin, 06/12/2026)
+	drivertest.WaitFor(t, "the disarmed alert", func() bool { return len(offlineAlerts(r)) == 1 })
+	if a := offlineAlerts(r)[0]; a.Urgency != contract.UrgencyLow || len(a.Devices) != 1 || a.Devices[0] != devMotion {
+		t.Fatalf("disarmed: %+v", a)
 	}
 
 	r.keypad(contract.ValArm, "")
 	r.keypad(contract.ValArmNow, "")
 	r.mustBe(engine.ModeArmed)
 	r.offline(devBack, time.Time{})
-	drivertest.WaitFor(t, "the alert", func() bool { return len(offlineAlerts(r)) == 1 })
-	if a := offlineAlerts(r)[0]; a.Urgency != contract.UrgencyHigh || len(a.Devices) != 1 || a.Devices[0] != devBack {
+	drivertest.WaitFor(t, "the alert", func() bool { return len(offlineAlerts(r)) == 2 })
+	if a := offlineAlerts(r)[1]; a.Urgency != contract.UrgencyHigh || len(a.Devices) != 1 || a.Devices[0] != devBack {
 		t.Fatalf("%+v", a)
 	}
 
@@ -130,13 +131,13 @@ func TestASensorThatFallsWhileArmedIsSaidAtOnce(t *testing.T) {
 	r.offline(devBack, time.Time{})
 	r.offline(devMotion, time.Time{})
 	r.settle()
-	if got := offlineAlerts(r); len(got) != 1 {
+	if got := offlineAlerts(r); len(got) != 2 {
 		t.Fatalf("repeated: %+v", got)
 	}
 
 	r.online(devBack) // back, then down again: a new alert
 	r.offline(devBack, time.Time{})
-	drivertest.WaitFor(t, "the second alert", func() bool { return len(offlineAlerts(r)) == 2 })
+	drivertest.WaitFor(t, "the second alert", func() bool { return len(offlineAlerts(r)) == 3 })
 	r.validateAll()
 }
 

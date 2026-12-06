@@ -40,8 +40,8 @@ func TestTheListHoldsTheRegisteredDevicesWithTheirZones(t *testing.T) {
 	none(t, h.battery("dev_back", 58))
 	none(t, h.battery("dev_smoke", 10))
 	none(t, h.battery("dev_door", 81))
-	none(t, h.offline("dev_back", since, heard))
-	none(t, h.battery("dev_ghost", 5)) // heard of, but not registered: not listed
+	one(t, h.offline("dev_back", since, heard)) // a fall is said at once, armed or not
+	none(t, h.battery("dev_ghost", 5))          // heard of, but not registered: not listed
 
 	want := []Device{
 		{ID: "dev_back", Capabilities: []string{"battery", "contact", "link"}, Zone: Zone{Name: "Back yard", Kind: "instant"},

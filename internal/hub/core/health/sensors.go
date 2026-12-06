@@ -3,9 +3,10 @@ package health
 // --- sensors ---------------------------------------------------------------
 
 // availability records whether a device answers, and for one that does not, the
-// times the adapter gives: the latest word says it all. A device that goes offline
-// while the alarm guards the house is said at once, one alert per fall: the same word
-// repeated (a retained state replayed, a restart, Offline being saved) is no fall.
+// times the adapter gives: the latest word says it all. A device that goes offline is
+// said at once, one alert per fall, armed or not (Kevin, 06/12/2026): high while the
+// alarm guards the house, low when disarmed. The same word repeated (a retained state
+// replayed, a restart, Offline being saved) is no fall.
 func (m *Monitor) availability(a Availability) []Action {
 	id := a.DeviceID
 	if id == m.cfg.HubDeviceID {
@@ -23,11 +24,16 @@ func (m *Monitor) availability(a Availability) []Action {
 	} else {
 		m.s.Absences[id] = Absence{Since: a.Since, Heard: a.Heard}
 	}
-	if !fell || !a.Guarded {
+	if !fell {
 		return nil
 	}
-	// High, above the daily summary: a sensor of a guarded house no longer answers.
-	return []Action{Alert{Incident: m.newID(), Kind: AlertDeviceOffline, Urgency: UrgencyHigh, Devices: []string{id}}}
+	// High when a sensor of a guarded house no longer answers; low, but said all the
+	// same, when the house is disarmed: waiting for the daily summary hid a dead siren.
+	urgency := UrgencyLow
+	if a.Guarded {
+		urgency = UrgencyHigh
+	}
+	return []Action{Alert{Incident: m.newID(), Kind: AlertDeviceOffline, Urgency: urgency, Devices: []string{id}}}
 }
 
 func (m *Monitor) battery(b Battery) []Action {

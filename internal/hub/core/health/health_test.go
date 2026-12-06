@@ -295,8 +295,8 @@ func TestHubBatteryIsNeverASensorFault(t *testing.T) {
 
 func TestOfflineAndBackOnline(t *testing.T) {
 	h := newHarness(t)
-	none(t, h.online("dev_door", false))
-	none(t, h.online("dev_back", false))
+	one(t, h.online("dev_door", false)) // each fall is said at once, armed or not
+	one(t, h.online("dev_back", false))
 	if got := h.m.Status().Offline; !slices.Equal(got, []string{"dev_back", "dev_door"}) {
 		t.Fatalf("%v", got)
 	}
@@ -316,7 +316,11 @@ func (h *harness) guarded(dev string, up bool) []Action {
 
 func TestADeviceThatFallsWhileGuardedIsSaidAtOnceOncePerFall(t *testing.T) {
 	h := newHarness(t)
-	none(t, h.online("dev_door", false))  // disarmed: the daily summary alone, as before
+	d := one(t, h.online("dev_door", false)) // disarmed: said at once too, but low (Kevin, 06/12/2026)
+	if d.Kind != AlertDeviceOffline || d.Urgency != UrgencyLow || !slices.Equal(d.Devices, []string{"dev_door"}) {
+		t.Fatalf("%+v", d)
+	}
+	none(t, h.online("dev_door", false))  // the same word replayed, disarmed: no new fall
 	none(t, h.guarded("dev_door", false)) // already offline before the guard: no fall
 
 	a := one(t, h.guarded("dev_back", false))

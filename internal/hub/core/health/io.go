@@ -33,8 +33,8 @@ type Battery struct {
 //
 // Guarded is true when the alarm guards the house (exit delay, armed, entry delay or
 // triggered): the application layer (app/hub), which follows the engine's mode, sets
-// it; this package does not know the mode. A device that goes
-// offline then is said at once, not only in the daily summary.
+// it; this package does not know the mode. A device that goes offline is said at
+// once either way: high when guarded, low when disarmed.
 type Availability struct {
 	Now      time.Time
 	DeviceID string
