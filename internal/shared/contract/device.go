@@ -95,10 +95,10 @@ func (d DeviceEventData) Validate() error {
 	if d.Heard != nil && (d.Capability != CapAvailability || d.StringValue() != ValOffline) {
 		return fmt.Errorf("%w: heard is only allowed with availability offline", ErrInvalid)
 	}
-	if numericCapabilities[d.Capability] {
+	if top, numeric := numericCapabilities[d.Capability]; numeric {
 		n, ok := d.IntValue()
-		if !ok || n < 0 || n > 100 {
-			return fmt.Errorf("%w: %s must be an integer from 0 to 100, got %s", ErrInvalid, d.Capability, d.Value)
+		if !ok || n < 0 || n > top {
+			return fmt.Errorf("%w: %s must be an integer from 0 to %d, got %s", ErrInvalid, d.Capability, top, d.Value)
 		}
 		return nil
 	}

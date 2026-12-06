@@ -169,6 +169,9 @@ func ParseProfile(data []byte) (zigbee.Profile, error) {
 	}
 	for c, rf := range f.Capabilities {
 		rule := zigbee.Rule{From: rf.From, Map: rf.Map, Max: rf.Max, Step: rf.Step, Momentary: rf.Momentary, CodeFrom: rf.CodeFrom, Rest: rf.Rest}
+		if len(rule.Map) == 0 {
+			rule.Top, _ = contract.NumericMax(c) // the contract's range, not a percentage for all
+		}
 		if err := checkCapability(c, rule); err != nil {
 			return zigbee.Profile{}, err
 		}

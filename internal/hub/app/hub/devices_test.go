@@ -102,6 +102,7 @@ func TestTheDeviceListGoesOnlyOnARealChange(t *testing.T) {
 	r.start()
 	r.theShop()
 	r.device(devDoor, contract.CapBattery, "82")
+	r.device(devDoor, contract.CapVoltage, "3025")
 	r.settle()
 	n := len(lists(r))
 	for range 3 {
@@ -111,7 +112,8 @@ func TestTheDeviceListGoesOnlyOnARealChange(t *testing.T) {
 		r.device(devMotion, contract.CapMotion, "detected")
 		r.device(devMotion, contract.CapMotion, "clear")
 		r.device(devDoor, contract.CapLink, "40")
-		r.device(devDoor, contract.CapBattery, "78") // still 80 once rounded
+		r.device(devDoor, contract.CapBattery, "78")   // still 80 once rounded
+		r.device(devDoor, contract.CapVoltage, "3029") // still 3020 once rounded down
 		r.send(contract.ZigbeeStatusTopic(site), contract.TypeZigbeeStatus,
 			contract.ZigbeeStatusData{Bridge: contract.BridgeOnline, Devices: 5, Offline: []string{}})
 		agentStatus(r, contract.UplinkUp)
@@ -126,7 +128,8 @@ func TestTheDeviceListGoesOnlyOnARealChange(t *testing.T) {
 	}
 
 	changes := []func(){
-		func() { r.device(devDoor, contract.CapBattery, "74") }, // 70 now
+		func() { r.device(devDoor, contract.CapBattery, "74") },   // 70 now
+		func() { r.device(devDoor, contract.CapVoltage, "3019") }, // 3010 now
 		func() { r.offline(devMotion, t0) },
 		func() { r.online(devMotion) },
 		func() { r.registry(registered(devDoor, "battery", "contact")) },
@@ -138,7 +141,7 @@ func TestTheDeviceListGoesOnlyOnARealChange(t *testing.T) {
 			t.Fatalf("change %d: %d system.devices, want %d", i, got, n+i+1)
 		}
 	}
-	if got := lastList(t, r); got != `{"devices":[{"id":"dev_door","name":"entrance","zone":"entry","type":"contact","online":true,"battery":70}],"sirens":1}` {
+	if got := lastList(t, r); got != `{"devices":[{"id":"dev_door","name":"entrance","zone":"entry","type":"contact","online":true,"battery":70,"voltage_mv":3010}],"sirens":1}` {
 		t.Fatalf("%s", got)
 	}
 }

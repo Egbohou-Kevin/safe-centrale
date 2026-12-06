@@ -168,6 +168,7 @@ Zigbee) reste dans l'adaptateur.
 | `siren` | `on`, `off` |
 | `mains` | `present`, `lost` (de l'appareil `hub_device_id` de la centrale, publiée par `safehome-power` depuis le module batterie, jamais d'un profil Zigbee : voir `alimentation.md`) |
 | `battery` | pourcentage, 0 à 100 |
+| `voltage` | tension de la pile en millivolts, entier de 0 à 10000 (depuis le 6 décembre 2026). Reste sur le site : la centrale la porte arrondie dans `system.devices` (`voltage_mv`), jamais en `device.event` vers le cloud |
 | `link` | qualité du lien radio, 0 à 100 |
 | `availability` | `online`, `offline` (présence de l'appareil, émis par l'adaptateur) |
 
@@ -986,7 +987,7 @@ chaque appareil du registre, pour la fiche Capteurs de l'application.
       { "id": "dev_smoke", "name": "Réserve", "zone": "24h_fire", "type": "smoke",
         "online": true, "battery": 10, "battery_low": true },
       { "id": "dev_door", "name": "Entrée", "zone": "entry", "room": "Accueil",
-        "type": "contact", "online": true, "battery": 80 },
+        "type": "contact", "online": true, "battery": 80, "voltage_mv": 3020 },
       { "id": "dev_siren1", "type": "siren", "online": true }
     ],
     "sirens": 1
@@ -1056,6 +1057,15 @@ chaque appareil du registre, pour la fiche Capteurs de l'application.
   signal GSM), absente sans pile suivie ou jamais lue. `battery_low` : présent, à
   `true`, seulement quand la pile est faible, avec la règle de la supervision (faible à
   15 % ou moins, bonne de nouveau au-dessus de 30 %).
+- `voltage_mv` (depuis le 6 décembre 2026, facultatif) : la dernière tension lue de la
+  pile, en millivolts (capacité `voltage`), arrondie à la dizaine **inférieure** pour
+  que la liste ne reparte pas à chaque relevé ; entier de 0 à 10000, multiple de 10.
+  Absente quand l'appareil ne la donne pas (la sirène Sonoff, par exemple) ou ne l'a pas
+  encore donnée, et d'une centrale plus ancienne. Une mesure seulement : la centrale
+  n'en juge rien, aucun seuil, aucune alerte ; la pile faible reste au pourcentage
+  (`battery_low`). Le cloud la met en forme pour la carte santé (AD-23). Pourquoi :
+  le pourcentage des Aqara reste à 100 des mois puis chute, la tension montre la pente
+  (le contact de porte du vrai site donne `"voltage":3025` environ toutes les heures).
 - Jamais : l'état d'une porte ou d'un mouvement, l'état armé d'une zone, l'adresse
   Zigbee, la qualité de liaison (utile à l'installateur, qui la lit sur place).
 - Taille : environ 100 octets par appareil, 600 à 900 octets pour un kit.
@@ -1200,6 +1210,12 @@ passerelle vit. Son `ts` est l'heure à laquelle la passerelle l'a écrit.
 
 Changements depuis la v1 validée, sans changement de `v` :
 
+- **6 décembre 2026, la tension des piles** : nouvelle capacité `voltage` (entier, mV, 0
+  à 10000), lue par les profils Aqara (contact et mouvement) dans le champ `voltage` de
+  Zigbee2MQTT ; elle reste sur le site (pas dans les `device.event` qui partent au
+  cloud). `system.devices` porte le champ facultatif `voltage_mv`, arrondi à la dizaine
+  inférieure (schéma `system-devices.json`). Un cloud qui ne le lit pas encore
+  l'accepte : le schéma des appareils ne refuse pas un champ inconnu.
 - **30 octobre 2026, l'ordre de déménagement** : deux types neufs, `agent.move` (du
   cloud, sur `agent/cmd`) et `agent.moved` (de l'agent, sur le topic neuf
   `agent/moved`), schémas `agent-move.json` et `agent-moved.json`. `agent.move` :

@@ -31,7 +31,7 @@ func TestTheDeviceListOfTheContractsExample(t *testing.T) {
 	reg := Registry(contract.RegistrySnapshotData{Devices: []contract.RegistryDevice{
 		{DeviceID: "dev_back", Model: "aqara.contact.mccgq11lm", Capabilities: []string{"battery", "contact", "link"}, Adapter: contract.AdapterZigbee},
 		{DeviceID: "dev_smoke", Model: "heiman.smoke.hs1sa", Capabilities: []string{"battery", "link", "smoke", "tamper"}, Adapter: contract.AdapterZigbee},
-		{DeviceID: "dev_door", Model: "aqara.contact.mccgq11lm", Capabilities: []string{"battery", "contact", "link"}, Adapter: contract.AdapterZigbee},
+		{DeviceID: "dev_door", Model: "aqara.contact.mccgq11lm", Capabilities: []string{"battery", "contact", "link", "voltage"}, Adapter: contract.AdapterZigbee},
 		{DeviceID: "dev_siren1", Model: "heiman.siren.hs2wd", Capabilities: []string{"link", "siren"}, Adapter: contract.AdapterZigbee},
 	}})
 	reg.Now = t0
@@ -41,7 +41,7 @@ func TestTheDeviceListOfTheContractsExample(t *testing.T) {
 	offline.Heard = contract.TSPtr(time.Date(2026, 10, 24, 14, 47, 0, 0, time.UTC))
 	for _, d := range []contract.DeviceEventData{
 		event("dev_back", contract.CapBattery, `61`), event("dev_smoke", contract.CapBattery, `9`),
-		event("dev_door", contract.CapBattery, `78`), offline,
+		event("dev_door", contract.CapBattery, `78`), event("dev_door", contract.CapVoltage, `3025`), offline,
 		event("dev_door", contract.CapContact, `"open"`), // never in the list
 	} {
 		if in, ok := Input(d, t0); ok {
@@ -54,7 +54,7 @@ func TestTheDeviceListOfTheContractsExample(t *testing.T) {
 	got, _ := json.Marshal(list)
 	want := `{"devices":[` +
 		`{"id":"dev_back","name":"` + back + `","zone":"instant","type":"contact","online":false,"since":"2026-10-24T18:47:00.000Z","heard":"2026-10-24T14:47:00.000Z","battery":60},` +
-		`{"id":"dev_door","name":"` + door + `","zone":"entry","type":"contact","online":true,"battery":80},` +
+		`{"id":"dev_door","name":"` + door + `","zone":"entry","type":"contact","online":true,"battery":80,"voltage_mv":3020},` +
 		`{"id":"dev_siren1","type":"siren","online":true},` +
 		`{"id":"dev_smoke","name":"` + store + `","zone":"24h_fire","type":"smoke","online":true,"battery":10,"battery_low":true}]}`
 	if string(got) != want {

@@ -1,10 +1,11 @@
 {
   "name": "aqara.contact.mccgq11lm",
   "models": ["MCCGQ11LM"],
-  "note": "Aqara door and window sensor. Paired and read on the real device (24 October 2026, Zigbee2MQTT 2.14.2): contact is false when the door opens, true when it closes. Pairing: hold the button 5 s, then press it briefly every 2 to 3 s during the interview (about 30 s). battery and linkquality: names from the Zigbee2MQTT documentation.",
+  "note": "Aqara door and window sensor. Paired and read on the real device (24 October 2026, Zigbee2MQTT 2.14.2): contact is false when the door opens, true when it closes. Pairing: hold the button 5 s, then press it briefly every 2 to 3 s during the interview (about 30 s). battery and linkquality: names from the Zigbee2MQTT documentation. voltage, in mV, read on the real hub (6 December 2026: \"voltage\":3025, about hourly).",
   "capabilities": {
     "contact": { "from": "contact", "map": { "true": "closed", "false": "open" } },
     "battery": { "from": "battery" },
+    "voltage": { "from": "voltage", "step": 10 },
     "link":    { "from": "linkquality", "max": 255, "step": 20 }
   },
   "offline_after": "2h"

@@ -24,13 +24,16 @@ type Profile struct {
 type Rule struct {
 	From string // the Zigbee2MQTT field
 	// Map turns the raw value, written as text ("true", "false", "single"), into
-	// ours. Without Map the value is a number from 0 to 100.
+	// ours. Without Map the value is a number from 0 to Top.
 	Map map[string]string
 	// Max is a number's full scale (255 for linkquality), brought to 0-100; zero
 	// when the number already is a percentage.
 	Max int
 	// Step is how much a number must move to be announced (zero: Config.Step).
 	Step int
+	// Top is the highest number the capability takes, as the contract says (zero:
+	// 100, a percentage): 10000 for a voltage in millivolts.
+	Top int
 	// Momentary marks an action (a panic button, a keypad): every message is an
 	// event, there is no state to keep.
 	Momentary bool
@@ -72,7 +75,15 @@ func (r Rule) read(raw any) (string, bool) {
 		f = f * 100 / float64(r.Max)
 	}
 	n := int(math.Round(f))
-	return strconv.Itoa(min(max(n, 0), 100)), true
+	return strconv.Itoa(min(max(n, 0), r.top())), true
+}
+
+// top is the highest number the rule gives.
+func (r Rule) top() int {
+	if r.Top > 0 {
+		return r.Top
+	}
+	return 100
 }
 
 // produces tells whether read can return v. A command waiting for a value its rule
@@ -82,7 +93,7 @@ func (r Rule) produces(v string) bool {
 		return v != "" && slices.Contains(slices.Collect(maps.Values(r.Map)), v)
 	}
 	n, err := strconv.Atoi(v)
-	return err == nil && n >= 0 && n <= 100 && strconv.Itoa(n) == v
+	return err == nil && n >= 0 && n <= r.top() && strconv.Itoa(n) == v
 }
 
 // moved tells whether a new value is worth announcing.
@@ -200,8 +211,8 @@ func (r Rule) validate(capability string) error {
 		return fmt.Errorf("%s is an action, it needs a map of values", capability)
 	case r.CodeFrom != "" && !r.Momentary:
 		return fmt.Errorf("%s carries a code, it must be an action", capability)
-	case r.Max < 0 || r.Step < 0:
-		return fmt.Errorf("%s has a negative scale or step", capability)
+	case r.Max < 0 || r.Step < 0 || r.Top < 0:
+		return fmt.Errorf("%s has a negative scale, step or top", capability)
 	case r.Rest != "" && (r.Momentary || !r.produces(r.Rest)):
 		return fmt.Errorf("%s rests at %q, which its rule never reads as a state", capability, r.Rest)
 	}

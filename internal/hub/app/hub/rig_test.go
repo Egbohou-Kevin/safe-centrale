@@ -216,7 +216,7 @@ func (r *rig) presence(id, value string, heard time.Time) {
 
 func event(id, capability, value string) contract.DeviceEventData {
 	v := json.RawMessage(`"` + value + `"`)
-	if capability == contract.CapBattery || capability == contract.CapLink {
+	if capability == contract.CapBattery || capability == contract.CapLink || capability == contract.CapVoltage {
 		v = json.RawMessage(value)
 	}
 	return contract.DeviceEventData{DeviceID: id, Capability: capability, Value: v}

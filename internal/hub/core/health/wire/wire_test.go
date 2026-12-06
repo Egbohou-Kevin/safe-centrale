@@ -26,6 +26,8 @@ func TestInput(t *testing.T) {
 		{"mains present", event("dev_hub", contract.CapMains, `"present"`), health.Mains{Now: t0}, true},
 		{"battery", event("dev_door", contract.CapBattery, `37`), health.Battery{Now: t0, DeviceID: "dev_door", Percent: 37}, true},
 		{"battery as text", event("dev_door", contract.CapBattery, `"full"`), nil, false},
+		{"voltage", event("dev_door", contract.CapVoltage, `3025`), health.Voltage{Now: t0, DeviceID: "dev_door", MV: 3025}, true},
+		{"voltage as text", event("dev_door", contract.CapVoltage, `"3V"`), nil, false},
 		{"offline", event("dev_door", contract.CapAvailability, `"offline"`), health.Availability{Now: t0, DeviceID: "dev_door"}, true},
 		{"online", event("dev_door", contract.CapAvailability, `"online"`), health.Availability{Now: t0, DeviceID: "dev_door", Online: true}, true},
 		// Not supervision: they must never reach the monitor.
