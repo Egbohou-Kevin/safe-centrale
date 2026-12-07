@@ -854,6 +854,14 @@ deploy/update-hub.sh 3
 deploy/update-hub.sh 4
 ```
 
+**Le cloud d'abord** (Kevin, 7 décembre 2026) : quand la nouvelle version de la centrale envoie un
+champ que le cloud ne gardait pas encore (dans `system.devices`, `system.health`…), le cloud qui le
+lit se déploie avant la centrale. Sinon le cloud ancien reçoit le champ au démarrage de la centrale,
+l'ignore, et rien ne le renvoie tant que la valeur ne change pas : le 7 décembre, la tension des
+piles (`voltage_mv`) n'est arrivée dans l'appli qu'après un redémarrage de `safehome-agent`, qui
+fait renvoyer ces états à sa reconnexion. Si la centrale est passée la première, ce redémarrage
+rattrape (quelques secondes sans lien avec le cloud, l'alarme garde sur place).
+
 La phase 4 refuse aussi une centrale dont l'heure au démarrage repartirait du jour du passage en
 lecture seule : le dossier de timesyncd (`/var/lib/systemd/timesync`) doit être monté depuis `/data`
 (ext4) et `systemd-timesyncd` actif. La ligne `/data` du fstab n'a pas `nofail` : une carte dont
